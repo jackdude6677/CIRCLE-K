@@ -1,10 +1,11 @@
-/* Google Apps Script backend for the Dec 5 Downtown Campbell sign-up.
-   Paste into a Google Sheet: Extensions > Apps Script. Then Deploy > New deployment > Web app
-   (Execute as: Me, Who has access: Anyone). Copy the /exec URL into event-signup.html. */
+/* Dec 5 Downtown Campbell sign-up backend.
+   One-time setup: script.google.com > New project > paste this > Deploy > New deployment >
+   Web app > Execute as: Me > Who has access: Anyone > Deploy > copy the URL.
+   The sheet is created automatically in your Drive on the first signup. */
 
-const SHEET_NAME = "Signups";
+const SHEET_TITLE = "Dec 5 Downtown Campbell Circle K Sign-Ups";
 const HEADERS = ["Timestamp", "First Name", "Last Name", "Attendance", "Times Coming"];
-const ATTENDANCE_OPTIONS = ["Yes, full-time", "No full-time", "Not at all"];
+const ATTENDANCE_OPTIONS = ["Yes", "Yes, but not the whole time", "No"];
 
 function doGet() {
   return json_({ ok: true, message: "Sign-up endpoint is running." });
@@ -16,11 +17,12 @@ function doPost(e) {
     const first = clean_(data.firstName);
     const last = clean_(data.lastName);
     const attendance = clean_(data.attendance);
-    const times = attendance === "No full-time" ? clean_(data.times) : "";
+    const needsTimes = attendance === "Yes, but not the whole time";
+    const times = needsTimes ? clean_(data.times) : "";
 
     if (!first || !last) return json_({ ok: false, error: "name_required" });
     if (ATTENDANCE_OPTIONS.indexOf(attendance) === -1) return json_({ ok: false, error: "bad_attendance" });
-    if (attendance === "No full-time" && !times) return json_({ ok: false, error: "times_required" });
+    if (needsTimes && !times) return json_({ ok: false, error: "times_required" });
 
     getSheet_().appendRow([new Date(), first, last, attendance, times]);
     return json_({ ok: true });
@@ -29,9 +31,16 @@ function doPost(e) {
   }
 }
 
+/* Finds the signup sheet by ID saved in script properties, or creates it once. */
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty("SHEET_ID");
+  let ss = id ? SpreadsheetApp.openById(id) : null;
+  if (!ss) {
+    ss = SpreadsheetApp.create(SHEET_TITLE);
+    props.setProperty("SHEET_ID", ss.getId());
+  }
+  const sheet = ss.getSheets()[0];
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
