@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circle K Sign-Up — Downtown Campbell, Dec 5</title>
+<style>
+  :root { --red:#c8102e; --ink:#1d1d1f; --muted:#6b6b72; --line:#d8d8de; --bg:#f6f6f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:520px; margin:0 auto; padding:28px 18px 60px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+  h1 { font-size:1.45rem; margin:0 0 6px; color:var(--red); }
+  .event { margin:0 0 20px; color:var(--muted); line-height:1.5; }
+  label.lbl { display:block; font-weight:600; margin:18px 0 6px; }
+  .req { color:var(--red); }
+  input[type=text] { width:100%; padding:11px 12px; font-size:1rem; border:1px solid var(--line); border-radius:9px; background:#fff; }
+  input[type=text]:focus { outline:2px solid var(--red); outline-offset:-1px; border-color:transparent; }
+  input.bad { border-color:var(--red); }
+  .opt { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid var(--line); border-radius:9px; margin-bottom:8px; cursor:pointer; }
+  .opt:has(input:checked) { border-color:var(--red); background:#fff5f6; }
+  .opt input { accent-color:var(--red); width:18px; height:18px; margin:0; }
+  .times { display:none; margin-top:10px; padding:14px; border:1px dashed var(--red); border-radius:10px; background:#fffafa; }
+  .times.show { display:block; }
+  .hint { font-size:.85rem; color:var(--muted); margin:6px 0 0; }
+  .err { color:var(--red); font-size:.85rem; margin:6px 0 0; }
+  .err[hidden], .alert[hidden] { display:none; }
+  button { width:100%; margin-top:22px; padding:13px; font-size:1.05rem; font-weight:600; color:#fff; background:var(--red); border:0; border-radius:10px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  .alert { margin-top:14px; padding:12px; border-radius:9px; font-size:.95rem; }
+  .alert.bad { background:#fdecee; color:#8a0b1f; }
+  .done { text-align:center; padding:20px 6px; }
+  .done h2 { margin:0 0 8px; color:var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="formCard">
+    <h1>Circle K Sign-Up</h1>
+    <p class="event">
+      <strong>Downtown Campbell</strong><br>
+      Saturday, December 5 &middot; 3:00 &ndash; 7:00 p.m.
+    </p>
+
+    <form id="form" novalidate>
+      <label class="lbl" for="firstName">First name <span class="req">*</span></label>
+      <input type="text" id="firstName" autocomplete="given-name" maxlength="60">
+      <div class="err" id="err-firstName" hidden></div>
+
+      <label class="lbl" for="lastName">Last name <span class="req">*</span></label>
+      <input type="text" id="lastName" autocomplete="family-name" maxlength="60">
+      <div class="err" id="err-lastName" hidden></div>
+
+      <label class="lbl">Are you going full-time? <span class="req">*</span></label>
+      <label class="opt"><input type="radio" name="attendance" value="Yes, full-time"> Yes, full-time</label>
+      <label class="opt"><input type="radio" name="attendance" value="No full-time"> No full-time</label>
+      <label class="opt"><input type="radio" name="attendance" value="Not at all"> Not at all</label>
+      <div class="err" id="err-attendance" hidden></div>
+
+      <div class="times" id="timesBox">
+        <label class="lbl" for="times" style="margin-top:0">What times are you coming? <span class="req">*</span></label>
+        <input type="text" id="times" maxlength="200" placeholder="e.g. 3:00 to 5:00 p.m.">
+        <p class="hint">Write the time window you can be there.</p>
+        <div class="err" id="err-times" hidden></div>
+      </div>
+
+      <button type="submit" id="submitBtn">Sign up</button>
+      <div class="alert bad" id="submitError" hidden></div>
+    </form>
+  </div>
+
+  <div class="card done" id="doneCard" hidden>
+    <h2>You're signed up!</h2>
+    <p>Thanks, see you on December 5.</p>
+    <p><button type="button" id="again" style="width:auto;padding:10px 18px;margin-top:10px">Add another person</button></p>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   Paste your Google Apps Script web app URL here.
+   See dec5-campbell-backend/Code.gs for setup steps.
+   ═══════════════════════════════════════════════════════════ */
+const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
+/* ═══════════════════════════════════════════════════════════ */
+
+const configured = API_URL.indexOf("PASTE_YOUR") === -1 && API_URL.indexOf("script.google.com") !== -1;
+const $ = id => document.getElementById(id);
+
+function setErr(id, msg){
+  const el = $("err-" + id);
+  el.hidden = !msg;
+  el.textContent = msg || "";
+  const input = $(id);
+  if(input && input.tagName === "INPUT" && input.type === "text") input.classList.toggle("bad", !!msg);
+}
+
+function selectedAttendance(){
+  const r = document.querySelector('input[name="attendance"]:checked');
+  return r ? r.value : "";
+}
+
+/* Show the times box only for "No full-time". */
+document.querySelectorAll('input[name="attendance"]').forEach(r => {
+  r.addEventListener("change", () => {
+    const show = selectedAttendance() === "No full-time";
+    $("timesBox").classList.toggle("show", show);
+    setErr("attendance", "");
+    if(!show){ $("times").value = ""; setErr("times", ""); }
+  });
+});
+
+$("firstName").addEventListener("input", () => setErr("firstName", ""));
+$("lastName").addEventListener("input", () => setErr("lastName", ""));
+$("times").addEventListener("input", () => setErr("times", ""));
+
+async function postSignup(payload){
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok) throw new Error("http_" + res.status);
+  return await res.json();
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const firstName = $("firstName").value.trim();
+  const lastName = $("lastName").value.trim();
+  const attendance = selectedAttendance();
+  const times = $("times").value.trim();
+  let ok = true;
+
+  setErr("firstName", firstName ? "" : "Enter your first name.");
+  if(!firstName) ok = false;
+  setErr("lastName", lastName ? "" : "Enter your last name.");
+  if(!lastName) ok = false;
+  setErr("attendance", attendance ? "" : "Pick one option.");
+  if(!attendance) ok = false;
+  if(attendance === "No full-time"){
+    setErr("times", times ? "" : "Enter the times you are coming.");
+    if(!times) ok = false;
+  }
+  $("submitError").hidden = true;
+  if(!ok){
+    document.querySelector(".bad, .err:not([hidden])")?.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+
+  if(!configured){
+    $("submitError").textContent = "This form is not connected to the sheet yet. The page owner needs to add the Apps Script URL.";
+    $("submitError").hidden = false;
+    return;
+  }
+
+  const btn = $("submitBtn");
+  btn.disabled = true; btn.textContent = "Sending...";
+  try{
+    const result = await postSignup({ firstName, lastName, attendance, times });
+    if(!result.ok) throw new Error(result.error || "failed");
+    $("formCard").hidden = true;
+    $("doneCard").hidden = false;
+    window.scrollTo(0,0);
+  } catch(err){
+    $("submitError").textContent = "Something went wrong and your sign-up was not saved. Please try again.";
+    $("submitError").hidden = false;
+  } finally {
+    btn.disabled = false; btn.textContent = "Sign up";
+  }
+});
+
+$("again").addEventListener("click", () => {
+  $("form").reset();
+  $("timesBox").classList.remove("show");
+  document.querySelectorAll(".err").forEach(el => el.hidden = true);
+  document.querySelectorAll("input.bad").forEach(el => el.classList.remove("bad"));
+  $("doneCard").hidden = true;
+  $("formCard").hidden = false;
+  window.scrollTo(0,0);
+});
+</script>
+</body>
+</html>
