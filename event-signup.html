@@ -51,10 +51,10 @@
       <input type="text" id="lastName" autocomplete="family-name" maxlength="60">
       <div class="err" id="err-lastName" hidden></div>
 
-      <label class="lbl">Are you coming? <span class="req">*</span></label>
-      <label class="opt"><input type="radio" name="attendance" value="Yes"> Yes</label>
-      <label class="opt"><input type="radio" name="attendance" value="Yes, but not the whole time"> Yes, but not the whole time</label>
-      <label class="opt"><input type="radio" name="attendance" value="No"> No</label>
+      <label class="lbl">Are you going full-time? <span class="req">*</span></label>
+      <label class="opt"><input type="radio" name="attendance" value="Yes, full-time"> Yes, full-time</label>
+      <label class="opt"><input type="radio" name="attendance" value="No full-time"> No full-time</label>
+      <label class="opt"><input type="radio" name="attendance" value="Not at all"> Not at all</label>
       <div class="err" id="err-attendance" hidden></div>
 
       <div class="times" id="timesBox">
@@ -100,10 +100,10 @@ function selectedAttendance(){
   return r ? r.value : "";
 }
 
-/* Show the times box only for "Yes, but not the whole time". */
+/* Show the times box only for "No full-time". */
 document.querySelectorAll('input[name="attendance"]').forEach(r => {
   r.addEventListener("change", () => {
-    const show = selectedAttendance() === "Yes, but not the whole time";
+    const show = selectedAttendance() === "No full-time";
     $("timesBox").classList.toggle("show", show);
     setErr("attendance", "");
     if(!show){ $("times").value = ""; setErr("times", ""); }
@@ -138,7 +138,7 @@ $("form").addEventListener("submit", async e => {
   if(!lastName) ok = false;
   setErr("attendance", attendance ? "" : "Pick one option.");
   if(!attendance) ok = false;
-  if(attendance === "Yes, but not the whole time"){
+  if(attendance === "No full-time"){
     setErr("times", times ? "" : "Enter the times you are coming.");
     if(!times) ok = false;
   }
