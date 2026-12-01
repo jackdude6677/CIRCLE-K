@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Circle K Sign-Up — Downtown Campbell, Dec 5</title>
 <style>
-  :root { --red:#1f5fbf; --ink:#14233d; --muted:#5b6b82; --line:#c9d6ea; --bg:#eef4fc; --yellow:#ffd21f; }
+  :root { --red:#c8102e; --ink:#1d1d1f; --muted:#6b6b72; --line:#d8d8de; --bg:#f6f6f8; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
   .wrap { max-width:520px; margin:0 auto; padding:28px 18px 60px; }
@@ -18,9 +18,9 @@
   input[type=text]:focus { outline:2px solid var(--red); outline-offset:-1px; border-color:transparent; }
   input.bad { border-color:var(--red); }
   .opt { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid var(--line); border-radius:9px; margin-bottom:8px; cursor:pointer; }
-  .opt:has(input:checked) { border-color:var(--red); background:#eaf2ff; }
+  .opt:has(input:checked) { border-color:var(--red); background:#fff5f6; }
   .opt input { accent-color:var(--red); width:18px; height:18px; margin:0; }
-  .times { display:none; margin:-2px 0 10px; padding:14px; border:3px solid var(--yellow); box-shadow:0 0 0 3px rgba(255,210,31,.35); border-radius:10px; background:#fffdf0; }
+  .times { display:none; margin-top:10px; padding:14px; border:1px dashed var(--red); border-radius:10px; background:#fffafa; }
   .times.show { display:block; }
   .hint { font-size:.85rem; color:var(--muted); margin:6px 0 0; }
   .err { color:var(--red); font-size:.85rem; margin:6px 0 0; }
@@ -31,7 +31,6 @@
   .alert.bad { background:#fdecee; color:#8a0b1f; }
   .done { text-align:center; padding:20px 6px; }
   .done h2 { margin:0 0 8px; color:var(--red); }
-  .card h1 { color:var(--red); }
 </style>
 </head>
 <body>
@@ -55,14 +54,15 @@
       <label class="lbl">Are you coming? <span class="req">*</span></label>
       <label class="opt"><input type="radio" name="attendance" value="Yes"> Yes</label>
       <label class="opt"><input type="radio" name="attendance" value="Yes, but not the whole time"> Yes, but not the whole time</label>
+      <label class="opt"><input type="radio" name="attendance" value="No"> No</label>
+      <div class="err" id="err-attendance" hidden></div>
+
       <div class="times" id="timesBox">
         <label class="lbl" for="times" style="margin-top:0">What times are you coming? <span class="req">*</span></label>
         <input type="text" id="times" maxlength="200" placeholder="e.g. 3:00 to 5:00 p.m.">
         <p class="hint">Write the time window you can be there.</p>
         <div class="err" id="err-times" hidden></div>
       </div>
-      <label class="opt"><input type="radio" name="attendance" value="No"> No</label>
-      <div class="err" id="err-attendance" hidden></div>
 
       <button type="submit" id="submitBtn">Sign up</button>
       <div class="alert bad" id="submitError" hidden></div>
